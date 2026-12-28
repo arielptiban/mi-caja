@@ -2,13 +2,14 @@ import React, { useState, useEffect, useRef } from 'react';
 import { supabase } from './lib/supabase';
 import {
   Wallet, Plus, ArrowUpRight, ArrowDownLeft, CheckCircle2,
-  Clock, Share2, Download, Trash2, X, Building2, Calendar,
+  Share2, Download, X, Building2, Calendar,
   ShoppingBag, Truck, LayoutDashboard, Receipt
 } from 'lucide-react';
 
 export default function App() {
   const [tab, setTab] = useState('inicio');
   const [loading, setLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState('');
 
   const [cuentas, setCuentas] = useState([]);
   const [movimientos, setMovimientos] = useState([]);
@@ -40,33 +41,51 @@ export default function App() {
   const [montoAbono, setMontoAbono] = useState('');
 
   const canvasRef = useRef(null);
-  const mesActual = new Date().toISOString().slice(0, 7); // '2026-12'
+  const mesActual = new Date().toISOString().slice(0, 7);
 
   useEffect(() => {
     cargarTodo();
   }, []);
 
   async function cargarTodo() {
-    setLoading(true);
-    const [c, m, g, p, pr] = await Promise.all([
-      supabase.from('cuentas').select('*').order('created_at', { ascending: true }),
-      supabase.from('movimientos').select('*').order('fecha', { ascending: false }).order('created_at', { ascending: false }),
-      supabase.from('gastos_fijos').select('*').order('dia_pago', { ascending: true }),
-      supabase.from('pedidos').select('*').order('created_at', { ascending: false }),
-      supabase.from('proveedores').select('*').order('fecha_limite', { ascending: true }),
-    ]);
-
-    if (c.data) {
-      setCuentas(c.data);
-      if (c.data.length > 0 && !fMov.cuenta_id) {
-        setFMov((prev) => ({ ...prev, cuenta_id: c.data[0].id }));
-      }
+    if (!supabase) {
+      setErrorMsg('Faltan VITE_SUPABASE_URL o VITE_SUPABASE_ANON_KEY en el archivo .env o en Netlify.');
+      setLoading(false);
+      return;
     }
-    if (m.data) setMovimientos(m.data);
-    if (g.data) setGastosFijos(g.data);
-    if (p.data) setPedidos(p.data);
-    if (pr.data) setProveedores(pr.data);
-    setLoading(false);
+
+    try {
+      setLoading(true);
+      setErrorMsg('');
+      const [c, m, g, p, pr] = await Promise.all([
+        supabase.from('cuentas').select('*').order('created_at', { ascending: true }),
+        supabase.from('movimientos').select('*').order('fecha', { ascending: false }).order('created_at', { ascending: false }),
+        supabase.from('gastos_fijos').select('*').order('dia_pago', { ascending: true }),
+        supabase.from('pedidos').select('*').order('created_at', { ascending: false }),
+        supabase.from('proveedores').select('*').order('fecha_limite', { ascending: true }),
+      ]);
+
+      if (c.error) throw c.error;
+      if (m.error) throw m.error;
+      if (g.error) throw g.error;
+      if (p.error) throw p.error;
+      if (pr.error) throw pr.error;
+
+      if (c.data) {
+        setCuentas(c.data);
+        if (c.data.length > 0 && !fMov.cuenta_id) {
+          setFMov((prev) => ({ ...prev, cuenta_id: c.data[0].id }));
+        }
+      }
+      if (m.data) setMovimientos(m.data);
+      if (g.data) setGastosFijos(g.data);
+      if (p.data) setPedidos(p.data);
+      if (pr.data) setProveedores(pr.data);
+    } catch (err) {
+      setErrorMsg(err.message || 'Error conectando con Supabase');
+    } finally {
+      setLoading(false);
+    }
   }
 
   // Cálculos de saldos
@@ -84,7 +103,7 @@ export default function App() {
   // --- ACCIONES ---
   async function guardarCuenta(e) {
     e.preventDefault();
-    if (!fCuenta.nombre) return;
+    if (!fCuenta.nombre || !supabase) return;
     await supabase.from('cuentas').insert([{
       nombre: fCuenta.nombre,
       saldo_inicial: Number(fCuenta.saldo_inicial || 0)
@@ -96,7 +115,7 @@ export default function App() {
 
   async function guardarFijo(e) {
     e.preventDefault();
-    if (!fFijo.nombre || !fFijo.monto) return;
+    if (!fFijo.nombre || !fFijo.monto || !supabase) return;
     await supabase.from('gastos_fijos').insert([{
       nombre: fFijo.nombre,
       monto: Number(fFijo.monto),
@@ -109,6 +128,7 @@ export default function App() {
   }
 
   async function pagarFijo(fijo) {
+    if (!supabase) return;
     await supabase.from('movimientos').insert([{
       cuenta_id: cuentas[0]?.id || null,
       tipo: 'gasto',
@@ -124,7 +144,7 @@ export default function App() {
 
   async function guardarMovimiento(e) {
     e.preventDefault();
-    if (!fMov.monto || !fMov.categoria) return;
+    if (!fMov.monto || !fMov.categoria || !supabase) return;
     await supabase.from('movimientos').insert([{
       cuenta_id: fMov.cuenta_id || null,
       tipo: fMov.tipo,
@@ -141,7 +161,7 @@ export default function App() {
 
   async function guardarPedido(e) {
     e.preventDefault();
-    if (!fPedido.cliente || !fPedido.item || !fPedido.precio) return;
+    if (!fPedido.cliente || !fPedido.item || !fPedido.precio || !supabase) return;
     const total = Number(fPedido.cant || 1) * Number(fPedido.precio);
     const abonado = Number(fPedido.abonado || 0);
     const estado = abonado >= total ? 'pagado' : 'pendiente';
@@ -172,6 +192,7 @@ export default function App() {
   }
 
   async function marcarPedidoPagado(p) {
+    if (!supabase) return;
     const restante = Number(p.total) - Number(p.abonado);
     await supabase.from('pedidos').update({ abonado: p.total, estado: 'pagado' }).eq('id', p.id);
     if (restante > 0) {
@@ -191,7 +212,7 @@ export default function App() {
   async function registrarAbono(e) {
     e.preventDefault();
     const abono = Number(montoAbono);
-    if (!abono || !abonoPedido) return;
+    if (!abono || !abonoPedido || !supabase) return;
     const nuevoAbonado = Number(abonoPedido.abonado) + abono;
     const nuevoEstado = nuevoAbonado >= Number(abonoPedido.total) ? 'pagado' : 'pendiente';
     await supabase.from('pedidos').update({ abonado: nuevoAbonado, estado: nuevoEstado }).eq('id', abonoPedido.id);
@@ -211,7 +232,7 @@ export default function App() {
 
   async function guardarProveedor(e) {
     e.preventDefault();
-    if (!fProv.proveedor || !fProv.monto) return;
+    if (!fProv.proveedor || !fProv.monto || !supabase) return;
     await supabase.from('proveedores').insert([{
       proveedor: fProv.proveedor,
       concepto: fProv.concepto,
@@ -225,6 +246,7 @@ export default function App() {
   }
 
   async function marcarProveedorPagado(pr) {
+    if (!supabase) return;
     await supabase.from('proveedores').update({ estado: 'pagado' }).eq('id', pr.id);
     await supabase.from('movimientos').insert([{
       cuenta_id: cuentas[0]?.id || null,
@@ -248,11 +270,9 @@ export default function App() {
     canvas.width = 600;
     canvas.height = 680;
 
-    // Fondo blanco limpio para el ticket
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    // Encabezado oscuro
     ctx.fillStyle = '#09090b';
     ctx.fillRect(0, 0, canvas.width, 130);
 
@@ -263,14 +283,12 @@ export default function App() {
     ctx.font = '18px system-ui, sans-serif';
     ctx.fillText(`Fecha: ${p.fecha}`, 40, 96);
 
-    // Estado badge
     ctx.fillStyle = p.estado === 'pagado' ? '#10b981' : '#f59e0b';
     ctx.fillRect(420, 46, 140, 40);
     ctx.fillStyle = '#09090b';
     ctx.font = 'bold 18px system-ui, sans-serif';
     ctx.fillText(p.estado === 'pagado' ? 'PAGADO' : 'PENDIENTE', 442, 72);
 
-    // Cliente
     ctx.fillStyle = '#71717a';
     ctx.font = '16px system-ui, sans-serif';
     ctx.fillText('CLIENTE', 40, 180);
@@ -278,7 +296,6 @@ export default function App() {
     ctx.font = 'bold 26px system-ui, sans-serif';
     ctx.fillText(p.cliente, 40, 214);
 
-    // Línea
     ctx.strokeStyle = '#e4e4e7';
     ctx.lineWidth = 2;
     ctx.beginPath();
@@ -286,7 +303,6 @@ export default function App() {
     ctx.lineTo(560, 245);
     ctx.stroke();
 
-    // Detalle
     ctx.fillStyle = '#71717a';
     ctx.font = 'bold 16px system-ui, sans-serif';
     ctx.fillText('DESCRIPCIÓN', 40, 285);
@@ -302,7 +318,6 @@ export default function App() {
       y += 40;
     });
 
-    // Resumen financiero
     ctx.strokeStyle = '#e4e4e7';
     ctx.beginPath();
     ctx.moveTo(40, 440);
@@ -369,7 +384,6 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-zinc-950 text-zinc-100 pb-24 font-sans">
-      {/* Header */}
       <header className="sticky top-0 z-30 bg-zinc-950/90 backdrop-blur border-b border-zinc-800 px-4 py-3 flex items-center justify-between">
         <div className="flex items-center gap-2">
           <div className="w-8 h-8 rounded-lg bg-emerald-500/20 text-emerald-400 flex items-center justify-center">
@@ -386,10 +400,14 @@ export default function App() {
       </header>
 
       <main className="max-w-lg mx-auto px-4 pt-5 space-y-5">
-        {/* ==================== TAB INICIO ==================== */}
+        {errorMsg && (
+          <div className="bg-red-500/15 border border-red-500/40 text-red-300 text-xs rounded-xl p-3">
+            {errorMsg}
+          </div>
+        )}
+
         {tab === 'inicio' && (
           <>
-            {/* Saldo total */}
             <section className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5">
               <p className="text-xs text-zinc-400 uppercase tracking-wider">Saldo Total Real</p>
               <p className="text-4xl font-bold tracking-tight mt-1">${saldoTotal.toFixed(2)}</p>
@@ -409,7 +427,6 @@ export default function App() {
               </div>
             </section>
 
-            {/* Cuentas bancarias */}
             {cuentas.length === 0 ? (
               <button
                 onClick={() => setModalCuenta(true)}
@@ -428,11 +445,8 @@ export default function App() {
               </div>
             )}
 
-            {/* Movimientos recientes */}
             <section>
-              <div className="flex items-center justify-between mb-3">
-                <h2 className="text-sm font-medium text-zinc-300">Movimientos recientes</h2>
-              </div>
+              <h2 className="text-sm font-medium text-zinc-300 mb-3">Movimientos recientes</h2>
               {movimientos.length === 0 ? (
                 <p className="text-xs text-zinc-500 bg-zinc-900/50 border border-zinc-800/80 rounded-xl p-4 text-center">
                   Aún no hay movimientos registrados. Toca el botón + para empezar.
@@ -464,7 +478,6 @@ export default function App() {
           </>
         )}
 
-        {/* ==================== TAB GASTOS FIJOS ==================== */}
         {tab === 'fijos' && (
           <section className="space-y-4">
             <div className="flex items-center justify-between">
@@ -512,7 +525,6 @@ export default function App() {
           </section>
         )}
 
-        {/* ==================== TAB PEDIDOS (CALZADO) ==================== */}
         {tab === 'pedidos' && (
           <section className="space-y-4">
             <div className="flex items-center justify-between">
@@ -585,7 +597,6 @@ export default function App() {
           </section>
         )}
 
-        {/* ==================== TAB PROVEEDORES ==================== */}
         {tab === 'proveedores' && (
           <section className="space-y-4">
             <div className="flex items-center justify-between">
@@ -630,7 +641,6 @@ export default function App() {
         )}
       </main>
 
-      {/* Botón Flotante + */}
       <button
         onClick={() => setModalMov(true)}
         className="fixed bottom-20 right-4 w-14 h-14 bg-emerald-500 hover:bg-emerald-400 text-zinc-950 rounded-full shadow-lg shadow-emerald-500/20 flex items-center justify-center z-40 transition active:scale-95"
@@ -638,7 +648,6 @@ export default function App() {
         <Plus size={28} />
       </button>
 
-      {/* Barra de Navegación Inferior */}
       <nav className="fixed bottom-0 inset-x-0 bg-zinc-950/95 backdrop-blur border-t border-zinc-800 px-2 py-2 flex justify-around z-30">
         {[
           { id: 'inicio', label: 'Inicio', icon: LayoutDashboard },
@@ -658,7 +667,6 @@ export default function App() {
         ))}
       </nav>
 
-      {/* ==================== MODALES ==================== */}
       {modalCuenta && (
         <Modal title="Nueva Cuenta Bancaria" onClose={() => setModalCuenta(false)}>
           <form onSubmit={guardarCuenta} className="space-y-3">
