@@ -1,44 +1,30 @@
 @import "tailwindcss";
 
 :root {
-  color-scheme: dark;
+  --arven-navy: #1B22A7;
+  --arven-blue: #4260E6;
+  --arven-dark: #0D0D0D;
+  --arven-light: #F4F4F4;
 }
 
 html,
 body {
-  background-color: #09090b;
-  color: #f4f4f5;
   margin: 0;
   padding: 0;
   min-height: 100%;
+  font-family: Inter, system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
   overscroll-behavior-y: none;
 }
 
-/* Evita que el navegador claro cambie inputs, selects o fechas */
-input,
-select,
-textarea,
-button {
-  color-scheme: dark;
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
 }
 
-/* Scrollbar discreto en escritorio */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
-
-::-webkit-scrollbar-track {
-  background: #09090b;
-}
-
-::-webkit-scrollbar-thumb {
-  background: #27272a;
-  border-radius: 9999px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: #3f3f46;
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
