@@ -273,7 +273,7 @@ export default function App() {
   }, [movimientos, cuentaActivaId]);
 
   const movimientosProveedores = useMemo(
-    () => movimientos.filter(m => m.categoria === 'Insumos / Proveedor' || m.proveedor_ref_id),
+    () => movimientos.filter(m => m.categoria === 'Insumos / Proveedor'),
     [movimientos]
   );
 
@@ -342,6 +342,7 @@ export default function App() {
     if (!monto || monto <= 0 || !fReg.cuenta_id || !supabase) return;
     const provSel = catalogoProv.find(p => p.id === fReg.proveedor_ref_id);
     const fechaHoy = new Date().toISOString().slice(0, 10);
+    const concepto = fReg.categoria.trim();
 
     if (fReg.tipo === 'transferencia') {
       if (!fReg.cuenta_destino_id || fReg.cuenta_destino_id === fReg.cuenta_id) return;
@@ -350,26 +351,28 @@ export default function App() {
         cuenta_destino_id: fReg.cuenta_destino_id,
         tipo: 'transferencia',
         bolsillo: fReg.bolsillo,
-        categoria: 'Transferencia',
+        categoria: concepto || 'Transferencia',
         descripcion: fReg.descripcion || 'Entre cuentas',
         monto,
         fecha: fechaHoy,
       }]);
       if (error) { setErrorMsg(error.message); return; }
     } else {
+      const categoriaFinal = concepto || (provSel ? 'Insumos / Proveedor' : (fReg.tipo === 'ingreso' ? 'Cobro' : 'Gasto'));
+      const descripcionFinal = fReg.descripcion.trim() || (provSel ? provSel.nombre : '');
       const { error } = await supabase.from('movimientos').insert([{
         cuenta_id: fReg.cuenta_id,
         tipo: fReg.tipo,
         bolsillo: fReg.bolsillo,
-        categoria: provSel ? 'Insumos / Proveedor' : (fReg.categoria || (fReg.tipo === 'ingreso' ? 'Ingreso' : 'Gasto')),
-        proveedor_ref_id: provSel?.id || null,
-        descripcion: fReg.descripcion || (provSel ? provSel.nombre : ''),
+        categoria: categoriaFinal,
+        descripcion: descripcionFinal,
         monto,
         fecha: fechaHoy,
       }]);
       if (error) { setErrorMsg(error.message); return; }
     }
 
+    setErrorMsg('');
     setFReg(prev => ({ ...prev, montoStr: '0', categoria: '', descripcion: '', proveedor_ref_id: '' }));
     setVista('inicio');
     await cargarTodo();
@@ -382,7 +385,6 @@ export default function App() {
     if (!nombreProv || !monto || monto <= 0 || !supabase) return;
 
     const { error } = await supabase.from('proveedores').insert([{
-      proveedor_ref_id: provSel?.id || null,
       proveedor: nombreProv,
       concepto: fCompraProv.concepto.trim() || 'Insumos',
       monto,
@@ -391,6 +393,7 @@ export default function App() {
     }]);
     if (error) { setErrorMsg(error.message); return; }
 
+    setErrorMsg('');
     setFCompraProv({ proveedor_ref_id: '', proveedor: '', concepto: '', montoStr: '0', fecha_limite: '' });
     setVista('proveedores');
     await cargarTodo();
@@ -404,7 +407,6 @@ export default function App() {
       tipo: 'gasto',
       bolsillo: 'calzado',
       categoria: 'Insumos / Proveedor',
-      proveedor_ref_id: pr.proveedor_ref_id || null,
       descripcion: `${pr.proveedor} - ${pr.concepto}`,
       monto: Number(pr.monto),
       fecha: new Date().toISOString().slice(0, 10),
@@ -449,6 +451,7 @@ export default function App() {
       }]);
     }
 
+    setErrorMsg('');
     setFPedido({
       cliente_id: '',
       cliente: '',
@@ -717,7 +720,7 @@ export default function App() {
     );
   }
 
-  // ==================== PANTALLA: REGISTRO MOVIMIENTO (KEYPAD LIMPIO) ====================
+  // ==================== PANTALLA: REGISTRO MOVIMIENTO (LIBRE, SIN PROVEEDOR OBLIGATORIO) ====================
   if (vista === 'registro') {
     const teclas = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', 'back'];
     const provSel = catalogoProv.find(p => p.id === fReg.proveedor_ref_id);
@@ -725,7 +728,6 @@ export default function App() {
     return (
       <div className="min-h-dvh bg-[#0D0D0D] text-white flex flex-col overflow-hidden">
         <style>{scrollHideStyle}</style>
-        <div className="fixed top-0 inset-x-0 h-[env(safe-area-inset-top)] bg-[#0D0D0D] z-50 pointer-events-none" />
 
         <header className="px-4 pt-[calc(0.9rem+env(safe-area-inset-top))] pb-3 flex items-center justify-between shrink-0">
           <button onClick={volver} className="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center">
@@ -739,6 +741,12 @@ export default function App() {
 
         <div className={`flex-1 rounded-t-[2rem] px-5 pt-4 pb-3 flex flex-col justify-between min-h-0 ${dark ? 'bg-[#141414] text-[#F4F4F4]' : 'bg-white text-[#0D0D0D]'}`}>
           <div className="space-y-2.5 max-w-md w-full mx-auto shrink-0">
+            {errorMsg && (
+              <div className="rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-500 text-xs px-3 py-2">
+                {errorMsg}
+              </div>
+            )}
+
             <div className={`grid grid-cols-3 p-1 rounded-full ${dark ? 'bg-[#0D0D0D]' : 'bg-[#F4F4F4]'}`}>
               {['gasto', 'ingreso', 'transferencia'].map(t => (
                 <button
@@ -754,47 +762,6 @@ export default function App() {
             </div>
 
             <div className="grid grid-cols-1 gap-2 relative">
-              {fReg.tipo !== 'transferencia' && (
-                <button
-                  type="button"
-                  onClick={() => setDropdownProvOpen(o => !o)}
-                  className={`w-full rounded-2xl border px-3.5 py-2 flex items-center justify-between text-left ${dark ? 'bg-[#0D0D0D] border-white/10' : 'bg-[#F4F4F4] border-black/5'}`}
-                >
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <div className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-[11px] shrink-0 ${dark ? 'bg-white text-[#0D0D0D]' : 'bg-[#0D0D0D] text-white'}`}>
-                      {provSel ? provSel.nombre.slice(0, 2).toUpperCase() : 'GR'}
-                    </div>
-                    <span className="text-xs font-semibold truncate">
-                      {provSel ? provSel.nombre : 'General / Sin proveedor'}
-                    </span>
-                  </div>
-                  <ChevronDown size={16} className={muted} />
-                </button>
-              )}
-
-              {dropdownProvOpen && fReg.tipo !== 'transferencia' && (
-                <div className={`absolute inset-x-0 top-12 rounded-2xl border shadow-xl z-50 max-h-40 overflow-y-auto no-scrollbar ${dark ? 'bg-[#1c1c1c] border-white/15' : 'bg-white border-black/10'}`}>
-                  <button
-                    type="button"
-                    onClick={() => { setFReg(prev => ({ ...prev, proveedor_ref_id: '' })); setDropdownProvOpen(false); }}
-                    className={`w-full px-4 py-2.5 text-left text-xs ${muted}`}
-                  >
-                    General / Sin proveedor
-                  </button>
-                  {catalogoProv.map(pr => (
-                    <button
-                      key={pr.id}
-                      type="button"
-                      onClick={() => { setFReg(prev => ({ ...prev, proveedor_ref_id: pr.id })); setDropdownProvOpen(false); }}
-                      className={`w-full px-4 py-2.5 text-left text-xs flex justify-between border-t ${dark ? 'border-white/5' : 'border-black/5'}`}
-                    >
-                      <span className="font-semibold">{pr.nombre}</span>
-                      <span className={muted}>{pr.contacto || ''}</span>
-                    </button>
-                  ))}
-                </div>
-              )}
-
               <select
                 value={fReg.cuenta_id}
                 onChange={e => setFReg(prev => ({ ...prev, cuenta_id: e.target.value }))}
@@ -820,9 +787,56 @@ export default function App() {
                   ))}
                 </select>
               )}
+
+              {fReg.tipo !== 'transferencia' && (
+                <input
+                  placeholder="Concepto (ej: Corte de cabello, Uber, Venta...)"
+                  value={fReg.categoria}
+                  onChange={e => setFReg(prev => ({ ...prev, categoria: e.target.value }))}
+                  className={`w-full rounded-2xl border px-3.5 py-2.5 text-xs ${inputCls}`}
+                />
+              )}
+
+              {fReg.tipo !== 'transferencia' && catalogoProv.length > 0 && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setDropdownProvOpen(o => !o)}
+                    className={`w-full rounded-2xl border px-3.5 py-2 flex items-center justify-between text-left ${dark ? 'bg-[#0D0D0D] border-white/10' : 'bg-[#F4F4F4] border-black/5'}`}
+                  >
+                    <span className={`text-xs truncate ${provSel ? 'font-semibold' : muted}`}>
+                      {provSel ? `Proveedor: ${provSel.nombre}` : 'Proveedor (opcional)'}
+                    </span>
+                    <ChevronDown size={15} className={muted} />
+                  </button>
+
+                  {dropdownProvOpen && (
+                    <div className={`absolute inset-x-0 bottom-11 rounded-2xl border shadow-xl z-50 max-h-40 overflow-y-auto no-scrollbar ${dark ? 'bg-[#1c1c1c] border-white/15' : 'bg-white border-black/10'}`}>
+                      <button
+                        type="button"
+                        onClick={() => { setFReg(prev => ({ ...prev, proveedor_ref_id: '' })); setDropdownProvOpen(false); }}
+                        className={`w-full px-4 py-2.5 text-left text-xs ${muted}`}
+                      >
+                        Sin proveedor
+                      </button>
+                      {catalogoProv.map(pr => (
+                        <button
+                          key={pr.id}
+                          type="button"
+                          onClick={() => { setFReg(prev => ({ ...prev, proveedor_ref_id: pr.id })); setDropdownProvOpen(false); }}
+                          className={`w-full px-4 py-2.5 text-left text-xs flex justify-between border-t ${dark ? 'border-white/5' : 'border-black/5'}`}
+                        >
+                          <span className="font-semibold">{pr.nombre}</span>
+                          <span className={muted}>{pr.contacto || ''}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </>
+              )}
             </div>
 
-            <div className="text-center py-3">
+            <div className="text-center py-2">
               <p className={`text-[10px] uppercase tracking-widest ${muted}`}>USD</p>
               <p className="text-5xl font-bold tabular-nums tracking-tight mt-0.5">
                 <span className={`text-2xl align-top mr-1 ${muted}`}>$</span>
@@ -831,7 +845,7 @@ export default function App() {
             </div>
           </div>
 
-          <div className="max-w-md w-full mx-auto space-y-2.5 shrink-0">
+          <div className="max-w-md w-full mx-auto shrink-0">
             <div className="grid grid-cols-3 gap-y-1 gap-x-4 text-center">
               {teclas.map(t => (
                 <button
@@ -844,14 +858,6 @@ export default function App() {
                 </button>
               ))}
             </div>
-            {!provSel && fReg.tipo !== 'transferencia' && (
-              <input
-                placeholder="Concepto (opcional)"
-                value={fReg.categoria}
-                onChange={e => setFReg(prev => ({ ...prev, categoria: e.target.value }))}
-                className={`w-full rounded-xl border px-3.5 py-2 text-xs ${inputCls}`}
-              />
-            )}
           </div>
         </div>
 
@@ -873,7 +879,6 @@ export default function App() {
     return (
       <div className="min-h-dvh bg-[#0D0D0D] text-white flex flex-col overflow-hidden">
         <style>{scrollHideStyle}</style>
-        <div className="fixed top-0 inset-x-0 h-[env(safe-area-inset-top)] bg-[#0D0D0D] z-50 pointer-events-none" />
 
         <header className="px-4 pt-[calc(0.9rem+env(safe-area-inset-top))] pb-3 flex items-center justify-between shrink-0">
           <button onClick={volver} className="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center">
@@ -1060,12 +1065,11 @@ export default function App() {
     );
   }
 
-  // ==================== PANTALLA: NUEVO PEDIDO (BOTÓN FIJO SIEMPRE VISIBLE) ====================
+  // ==================== PANTALLA: NUEVO PEDIDO ====================
   if (vista === 'nuevo_pedido') {
     return (
       <div className={`h-dvh flex flex-col overflow-hidden ${bgApp}`}>
         <style>{scrollHideStyle}</style>
-        <div className="fixed top-0 inset-x-0 h-[env(safe-area-inset-top)] bg-[#0D0D0D] z-50 pointer-events-none" />
 
         <header className="bg-[#0D0D0D] text-white px-4 pt-[calc(0.9rem+env(safe-area-inset-top))] pb-3.5 flex items-center justify-between shrink-0">
           <button onClick={volver} className="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center">
@@ -1252,7 +1256,6 @@ export default function App() {
     return (
       <div className={`min-h-dvh flex flex-col ${bgApp}`}>
         <style>{scrollHideStyle}</style>
-        <div className="fixed top-0 inset-x-0 h-[env(safe-area-inset-top)] bg-[#0D0D0D] z-50 pointer-events-none" />
         <header className="bg-[#0D0D0D] text-white px-4 pt-[calc(0.9rem+env(safe-area-inset-top))] pb-4 flex items-center gap-3">
           <button onClick={volver} className="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center"><ChevronLeft size={20} /></button>
           <h1 className="text-sm font-semibold">{editCliente ? 'Editar cliente' : 'Nuevo cliente'}</h1>
@@ -1272,7 +1275,6 @@ export default function App() {
     return (
       <div className={`min-h-dvh flex flex-col ${bgApp}`}>
         <style>{scrollHideStyle}</style>
-        <div className="fixed top-0 inset-x-0 h-[env(safe-area-inset-top)] bg-[#0D0D0D] z-50 pointer-events-none" />
         <header className="bg-[#0D0D0D] text-white px-4 pt-[calc(0.9rem+env(safe-area-inset-top))] pb-4 flex items-center gap-3">
           <button onClick={volver} className="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center"><ChevronLeft size={20} /></button>
           <h1 className="text-sm font-semibold">{editProv ? 'Editar proveedor' : 'Nuevo proveedor'}</h1>
@@ -1292,7 +1294,6 @@ export default function App() {
     return (
       <div className={`min-h-dvh flex flex-col ${bgApp}`}>
         <style>{scrollHideStyle}</style>
-        <div className="fixed top-0 inset-x-0 h-[env(safe-area-inset-top)] bg-[#0D0D0D] z-50 pointer-events-none" />
         <header className="bg-[#0D0D0D] text-white px-4 pt-[calc(0.9rem+env(safe-area-inset-top))] pb-4 flex items-center gap-3">
           <button onClick={volver} className="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center"><ChevronLeft size={20} /></button>
           <h1 className="text-sm font-semibold">{editProducto ? 'Editar producto' : 'Nuevo producto'}</h1>
@@ -1324,7 +1325,6 @@ export default function App() {
     return (
       <div className={`min-h-dvh flex flex-col ${bgApp}`}>
         <style>{scrollHideStyle}</style>
-        <div className="fixed top-0 inset-x-0 h-[env(safe-area-inset-top)] bg-[#0D0D0D] z-50 pointer-events-none" />
         <header className="bg-[#0D0D0D] text-white px-4 pt-[calc(0.9rem+env(safe-area-inset-top))] pb-4 flex items-center gap-3">
           <button onClick={volver} className="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center"><ChevronLeft size={20} /></button>
           <h1 className="text-sm font-semibold">{titulos[vista]}</h1>
@@ -1374,8 +1374,6 @@ export default function App() {
   return (
     <div className={`min-h-dvh pb-[calc(6.5rem+env(safe-area-inset-bottom))] ${bgApp}`}>
       <style>{scrollHideStyle}</style>
-      {/* Franja sólida superior para evitar degradado blanco en iOS PWA */}
-      <div className="fixed top-0 inset-x-0 h-[env(safe-area-inset-top)] bg-[#0D0D0D] z-50 pointer-events-none" />
 
       {vista === 'inicio' ? (
         <div className="relative">
