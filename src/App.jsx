@@ -141,12 +141,14 @@ export default function App() {
 
   function irA(nuevaVista, origen = vista) {
     setFiltroTipoOpen(false);
+    setDropdownProvOpen(false);
     setVistaAnterior(origen);
     setVista(nuevaVista);
   }
 
   function volver() {
     setFiltroTipoOpen(false);
+    setDropdownProvOpen(false);
     setVista(vistaAnterior || 'inicio');
   }
 
@@ -699,30 +701,45 @@ export default function App() {
     ? 'bg-[#171717] border-white/15 text-[#F4F4F4] placeholder:text-zinc-500'
     : 'bg-[#F4F4F4] border-black/10 text-[#0D0D0D] placeholder:text-zinc-400';
 
+  const scrollHideStyle = `
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    html, body { scrollbar-width: none; -ms-overflow-style: none; }
+    html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; }
+  `;
+
   if (loading) {
-    return <div className={`min-h-screen flex items-center justify-center ${bgApp} text-sm`}>Cargando...</div>;
+    return (
+      <div className={`min-h-dvh flex items-center justify-center ${bgApp} text-sm`}>
+        <style>{scrollHideStyle}</style>
+        Cargando...
+      </div>
+    );
   }
 
-  // ==================== PANTALLA: REGISTRO MOVIMIENTO (KEYPAD) ====================
+  // ==================== PANTALLA: REGISTRO MOVIMIENTO (KEYPAD LIMPIO) ====================
   if (vista === 'registro') {
     const teclas = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', 'back'];
     const provSel = catalogoProv.find(p => p.id === fReg.proveedor_ref_id);
 
     return (
-      <div className="min-h-screen bg-[#0D0D0D] text-white flex flex-col">
-        <header className="px-4 pt-[calc(1.25rem+env(safe-area-inset-top))] pb-4 flex items-center justify-between">
+      <div className="min-h-dvh bg-[#0D0D0D] text-white flex flex-col overflow-hidden">
+        <style>{scrollHideStyle}</style>
+        <div className="fixed top-0 inset-x-0 h-[env(safe-area-inset-top)] bg-[#0D0D0D] z-50 pointer-events-none" />
+
+        <header className="px-4 pt-[calc(0.9rem+env(safe-area-inset-top))] pb-3 flex items-center justify-between shrink-0">
           <button onClick={volver} className="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center">
             <ChevronLeft size={20} />
           </button>
           <span className="text-sm font-semibold">
-            {fReg.tipo === 'ingreso' ? 'Registrar cobro' : fReg.tipo === 'gasto' ? 'Registrar pago' : 'Transferencia'}
+            {fReg.tipo === 'ingreso' ? 'Cobrar' : fReg.tipo === 'gasto' ? 'Pagar' : 'Transferir'}
           </span>
           <div className="w-10" />
         </header>
 
-        <div className={`flex-1 rounded-t-[2rem] px-5 pt-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))] flex flex-col justify-between ${dark ? 'bg-[#141414] text-[#F4F4F4]' : 'bg-white text-[#0D0D0D]'}`}>
-          <div className="space-y-3 max-w-md w-full mx-auto">
-            <div className={`grid grid-cols-3 p-1 rounded-full border ${dark ? 'bg-[#0D0D0D] border-white/10' : 'bg-[#F4F4F4] border-black/5'}`}>
+        <div className={`flex-1 rounded-t-[2rem] px-5 pt-4 pb-3 flex flex-col justify-between min-h-0 ${dark ? 'bg-[#141414] text-[#F4F4F4]' : 'bg-white text-[#0D0D0D]'}`}>
+          <div className="space-y-2.5 max-w-md w-full mx-auto shrink-0">
+            <div className={`grid grid-cols-3 p-1 rounded-full ${dark ? 'bg-[#0D0D0D]' : 'bg-[#F4F4F4]'}`}>
               {['gasto', 'ingreso', 'transferencia'].map(t => (
                 <button
                   key={t}
@@ -736,59 +753,56 @@ export default function App() {
               ))}
             </div>
 
-            {fReg.tipo !== 'transferencia' && (
-              <div className="relative">
+            <div className="grid grid-cols-1 gap-2 relative">
+              {fReg.tipo !== 'transferencia' && (
                 <button
                   type="button"
                   onClick={() => setDropdownProvOpen(o => !o)}
-                  className={`w-full rounded-2xl border px-3.5 py-2.5 flex items-center justify-between text-left ${dark ? 'bg-[#0D0D0D] border-white/10' : 'bg-[#F4F4F4] border-black/5'}`}
+                  className={`w-full rounded-2xl border px-3.5 py-2 flex items-center justify-between text-left ${dark ? 'bg-[#0D0D0D] border-white/10' : 'bg-[#F4F4F4] border-black/5'}`}
                 >
-                  <div className="flex items-center gap-3">
-                    <div className={`w-9 h-9 rounded-full flex items-center justify-center font-bold text-xs ${dark ? 'bg-white text-[#0D0D0D]' : 'bg-[#0D0D0D] text-white'}`}>
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-[11px] shrink-0 ${dark ? 'bg-white text-[#0D0D0D]' : 'bg-[#0D0D0D] text-white'}`}>
                       {provSel ? provSel.nombre.slice(0, 2).toUpperCase() : 'GR'}
                     </div>
-                    <div>
-                      <p className="text-sm font-semibold leading-tight">{provSel ? provSel.nombre : 'General / Sin proveedor'}</p>
-                      <p className={`text-[11px] ${muted}`}>{provSel?.telefono || 'Toca para elegir proveedor'}</p>
-                    </div>
+                    <span className="text-xs font-semibold truncate">
+                      {provSel ? provSel.nombre : 'General / Sin proveedor'}
+                    </span>
                   </div>
-                  <ChevronDown size={18} className={muted} />
+                  <ChevronDown size={16} className={muted} />
                 </button>
+              )}
 
-                {dropdownProvOpen && (
-                  <div className={`absolute inset-x-0 mt-1.5 rounded-2xl border shadow-xl z-50 max-h-48 overflow-y-auto ${dark ? 'bg-[#1c1c1c] border-white/15' : 'bg-white border-black/10'}`}>
+              {dropdownProvOpen && fReg.tipo !== 'transferencia' && (
+                <div className={`absolute inset-x-0 top-12 rounded-2xl border shadow-xl z-50 max-h-40 overflow-y-auto no-scrollbar ${dark ? 'bg-[#1c1c1c] border-white/15' : 'bg-white border-black/10'}`}>
+                  <button
+                    type="button"
+                    onClick={() => { setFReg(prev => ({ ...prev, proveedor_ref_id: '' })); setDropdownProvOpen(false); }}
+                    className={`w-full px-4 py-2.5 text-left text-xs ${muted}`}
+                  >
+                    General / Sin proveedor
+                  </button>
+                  {catalogoProv.map(pr => (
                     <button
+                      key={pr.id}
                       type="button"
-                      onClick={() => { setFReg(prev => ({ ...prev, proveedor_ref_id: '' })); setDropdownProvOpen(false); }}
-                      className={`w-full px-4 py-3 text-left text-xs ${muted}`}
+                      onClick={() => { setFReg(prev => ({ ...prev, proveedor_ref_id: pr.id })); setDropdownProvOpen(false); }}
+                      className={`w-full px-4 py-2.5 text-left text-xs flex justify-between border-t ${dark ? 'border-white/5' : 'border-black/5'}`}
                     >
-                      General / Sin proveedor
+                      <span className="font-semibold">{pr.nombre}</span>
+                      <span className={muted}>{pr.contacto || ''}</span>
                     </button>
-                    {catalogoProv.map(pr => (
-                      <button
-                        key={pr.id}
-                        type="button"
-                        onClick={() => { setFReg(prev => ({ ...prev, proveedor_ref_id: pr.id })); setDropdownProvOpen(false); }}
-                        className={`w-full px-4 py-3 text-left text-xs flex justify-between border-t ${dark ? 'border-white/5' : 'border-black/5'}`}
-                      >
-                        <span className="font-semibold">{pr.nombre}</span>
-                        <span className={muted}>{pr.contacto || ''}</span>
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
+                  ))}
+                </div>
+              )}
 
-            <div className="grid grid-cols-1 gap-2">
               <select
                 value={fReg.cuenta_id}
                 onChange={e => setFReg(prev => ({ ...prev, cuenta_id: e.target.value }))}
-                className={`w-full rounded-xl border px-3.5 py-2.5 text-xs font-medium ${inputCls}`}
+                className={`w-full rounded-2xl border px-3.5 py-2.5 text-xs font-medium ${inputCls}`}
               >
                 {cuentas.map(c => (
                   <option key={c.id} value={c.id}>
-                    {fReg.tipo === 'transferencia' ? `Desde: ${c.nombre}` : `Cuenta: ${c.nombre}`} · {mascararCuenta(c.numero_cuenta)} (${Number(saldosPorCuenta[c.id] || 0).toFixed(2)})
+                    {fReg.tipo === 'transferencia' ? `Desde: ${c.nombre}` : c.nombre} · ${Number(saldosPorCuenta[c.id] || 0).toFixed(2)}
                   </option>
                 ))}
               </select>
@@ -797,51 +811,57 @@ export default function App() {
                 <select
                   value={fReg.cuenta_destino_id}
                   onChange={e => setFReg(prev => ({ ...prev, cuenta_destino_id: e.target.value }))}
-                  className={`w-full rounded-xl border px-3.5 py-2.5 text-xs font-medium ${inputCls}`}
+                  className={`w-full rounded-2xl border px-3.5 py-2.5 text-xs font-medium ${inputCls}`}
                 >
                   {cuentas.map(c => (
                     <option key={c.id} value={c.id}>
-                      Hacia: {c.nombre} · {mascararCuenta(c.numero_cuenta)}
+                      Hacia: {c.nombre}
                     </option>
                   ))}
                 </select>
               )}
             </div>
 
-            <div className="text-center py-2">
-              <p className={`text-[11px] uppercase tracking-wider ${muted}`}>USD (Dólares)</p>
-              <p className="text-5xl font-bold tabular-nums tracking-tight mt-1">
+            <div className="text-center py-3">
+              <p className={`text-[10px] uppercase tracking-widest ${muted}`}>USD</p>
+              <p className="text-5xl font-bold tabular-nums tracking-tight mt-0.5">
                 <span className={`text-2xl align-top mr-1 ${muted}`}>$</span>
                 {fReg.montoStr}
               </p>
             </div>
           </div>
 
-          <div className="max-w-md w-full mx-auto space-y-3">
-            <div className="grid grid-cols-3 gap-y-2 gap-x-4 text-center">
+          <div className="max-w-md w-full mx-auto space-y-2.5 shrink-0">
+            <div className="grid grid-cols-3 gap-y-1 gap-x-4 text-center">
               {teclas.map(t => (
                 <button
                   key={t}
                   type="button"
                   onClick={() => setFReg(prev => ({ ...prev, montoStr: aplicarTecla(prev.montoStr, t) }))}
-                  className="h-12 rounded-2xl text-2xl font-medium flex items-center justify-center active:opacity-40 transition"
+                  className="h-11 rounded-2xl text-2xl font-medium flex items-center justify-center active:opacity-40 transition"
                 >
-                  {t === 'back' ? <Delete size={22} /> : t}
+                  {t === 'back' ? <Delete size={21} /> : t}
                 </button>
               ))}
             </div>
             {!provSel && fReg.tipo !== 'transferencia' && (
               <input
-                placeholder="Concepto / categoría (opcional)"
+                placeholder="Concepto (opcional)"
                 value={fReg.categoria}
                 onChange={e => setFReg(prev => ({ ...prev, categoria: e.target.value }))}
-                className={`w-full rounded-xl border px-3.5 py-2.5 text-xs ${inputCls}`}
+                className={`w-full rounded-xl border px-3.5 py-2 text-xs ${inputCls}`}
               />
             )}
-            <button onClick={guardarRegistroKeypad} className="w-full py-4 rounded-full bg-[#0D0D0D] text-white font-semibold text-sm">
-              Confirmar {fReg.tipo === 'gasto' ? 'pago' : fReg.tipo === 'ingreso' ? 'cobro' : 'transferencia'}
-            </button>
           </div>
+        </div>
+
+        <div className={`px-5 pt-2 pb-[calc(0.9rem+env(safe-area-inset-bottom))] shrink-0 ${dark ? 'bg-[#141414]' : 'bg-white'}`}>
+          <button
+            onClick={guardarRegistroKeypad}
+            className="max-w-md w-full mx-auto block py-3.5 rounded-full bg-[#0D0D0D] text-white font-semibold text-sm active:scale-[0.99]"
+          >
+            Confirmar {fReg.tipo === 'gasto' ? 'pago' : fReg.tipo === 'ingreso' ? 'cobro' : 'transferencia'}
+          </button>
         </div>
       </div>
     );
@@ -851,8 +871,11 @@ export default function App() {
   if (vista === 'nuevo_prov') {
     const teclas = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', 'back'];
     return (
-      <div className="min-h-screen bg-[#0D0D0D] text-white flex flex-col">
-        <header className="px-4 pt-[calc(1.25rem+env(safe-area-inset-top))] pb-4 flex items-center justify-between">
+      <div className="min-h-dvh bg-[#0D0D0D] text-white flex flex-col overflow-hidden">
+        <style>{scrollHideStyle}</style>
+        <div className="fixed top-0 inset-x-0 h-[env(safe-area-inset-top)] bg-[#0D0D0D] z-50 pointer-events-none" />
+
+        <header className="px-4 pt-[calc(0.9rem+env(safe-area-inset-top))] pb-3 flex items-center justify-between shrink-0">
           <button onClick={volver} className="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center">
             <ChevronLeft size={20} />
           </button>
@@ -860,8 +883,8 @@ export default function App() {
           <div className="w-10" />
         </header>
 
-        <div className={`flex-1 rounded-t-[2rem] px-5 pt-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))] flex flex-col justify-between ${dark ? 'bg-[#141414] text-[#F4F4F4]' : 'bg-white text-[#0D0D0D]'}`}>
-          <div className="space-y-3 max-w-md w-full mx-auto">
+        <div className={`flex-1 rounded-t-[2rem] px-5 pt-4 pb-3 flex flex-col justify-between min-h-0 ${dark ? 'bg-[#141414] text-[#F4F4F4]' : 'bg-white text-[#0D0D0D]'}`}>
+          <div className="space-y-2.5 max-w-md w-full mx-auto shrink-0">
             <select
               value={fCompraProv.proveedor_ref_id}
               onChange={e => {
@@ -869,73 +892,80 @@ export default function App() {
                 const sel = catalogoProv.find(p => p.id === id);
                 setFCompraProv(prev => ({ ...prev, proveedor_ref_id: id, proveedor: sel?.nombre || prev.proveedor }));
               }}
-              className={`w-full rounded-2xl border px-4 py-3 text-sm ${inputCls}`}
+              className={`w-full rounded-2xl border px-4 py-2.5 text-sm ${inputCls}`}
             >
-              <option value="">Seleccionar proveedor del catálogo...</option>
+              <option value="">Seleccionar proveedor...</option>
               {catalogoProv.map(p => <option key={p.id} value={p.id}>{p.nombre}</option>)}
             </select>
 
             {!fCompraProv.proveedor_ref_id && (
               <input
                 required
-                placeholder="O escribe el nombre del proveedor"
+                placeholder="Nombre del proveedor"
                 value={fCompraProv.proveedor}
                 onChange={e => setFCompraProv(prev => ({ ...prev, proveedor: e.target.value }))}
-                className={`w-full rounded-2xl border px-4 py-3 text-sm ${inputCls}`}
+                className={`w-full rounded-2xl border px-4 py-2.5 text-sm ${inputCls}`}
               />
             )}
 
-            <div className="grid grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-2 gap-2">
               <input
-                placeholder="Concepto / insumo"
+                placeholder="Concepto"
                 value={fCompraProv.concepto}
                 onChange={e => setFCompraProv(prev => ({ ...prev, concepto: e.target.value }))}
-                className={`rounded-2xl border px-3.5 py-2.5 text-xs ${inputCls}`}
+                className={`rounded-2xl border px-3.5 py-2 text-xs ${inputCls}`}
               />
               <input
                 type="date"
                 value={fCompraProv.fecha_limite}
                 onChange={e => setFCompraProv(prev => ({ ...prev, fecha_limite: e.target.value }))}
-                className={`rounded-2xl border px-3.5 py-2.5 text-xs ${inputCls}`}
+                className={`rounded-2xl border px-3.5 py-2 text-xs ${inputCls}`}
               />
             </div>
 
             <div className="text-center py-3">
-              <p className={`text-[11px] uppercase tracking-wider ${muted}`}>Monto a pagar (USD)</p>
-              <p className="text-5xl font-bold tabular-nums tracking-tight mt-1">
+              <p className={`text-[10px] uppercase tracking-widest ${muted}`}>Monto (USD)</p>
+              <p className="text-5xl font-bold tabular-nums tracking-tight mt-0.5">
                 <span className={`text-2xl align-top mr-1 ${muted}`}>$</span>
                 {fCompraProv.montoStr}
               </p>
             </div>
           </div>
 
-          <div className="max-w-md w-full mx-auto space-y-3">
-            <div className="grid grid-cols-3 gap-y-2 gap-x-4 text-center">
+          <div className="max-w-md w-full mx-auto shrink-0">
+            <div className="grid grid-cols-3 gap-y-1 gap-x-4 text-center">
               {teclas.map(t => (
                 <button
                   key={t}
                   type="button"
                   onClick={() => setFCompraProv(prev => ({ ...prev, montoStr: aplicarTecla(prev.montoStr, t) }))}
-                  className="h-12 rounded-2xl text-2xl font-medium flex items-center justify-center active:opacity-40 transition"
+                  className="h-11 rounded-2xl text-2xl font-medium flex items-center justify-center active:opacity-40 transition"
                 >
-                  {t === 'back' ? <Delete size={22} /> : t}
+                  {t === 'back' ? <Delete size={21} /> : t}
                 </button>
               ))}
             </div>
-            <button onClick={guardarCompraProveedorKeypad} className="w-full py-4 rounded-full bg-[#0D0D0D] text-white font-semibold text-sm">
-              Guardar compra (Pendiente)
-            </button>
           </div>
+        </div>
+
+        <div className={`px-5 pt-2 pb-[calc(0.9rem+env(safe-area-inset-bottom))] shrink-0 ${dark ? 'bg-[#141414]' : 'bg-white'}`}>
+          <button
+            onClick={guardarCompraProveedorKeypad}
+            className="max-w-md w-full mx-auto block py-3.5 rounded-full bg-[#0D0D0D] text-white font-semibold text-sm"
+          >
+            Guardar compra
+          </button>
         </div>
       </div>
     );
   }
 
-  // ==================== PANTALLA: AGREGAR CUENTA (BANCOS DESDE SUPABASE) ====================
+  // ==================== PANTALLA: AGREGAR CUENTA ====================
   if (vista === 'nueva_cuenta') {
     return (
-      <div className={`min-h-screen flex flex-col ${bgApp}`}>
-        <div className="px-4 pt-[calc(1.25rem+env(safe-area-inset-top))] pb-3 flex items-center justify-between max-w-lg w-full mx-auto">
+      <div className={`min-h-dvh flex flex-col ${bgApp}`}>
+        <style>{scrollHideStyle}</style>
+        <div className="px-4 pt-[calc(1rem+env(safe-area-inset-top))] pb-3 flex items-center justify-between max-w-lg w-full mx-auto">
           <button onClick={volver} className={`w-10 h-10 rounded-full border flex items-center justify-center ${surface}`}>
             <X size={18} />
           </button>
@@ -943,8 +973,8 @@ export default function App() {
           <div className="w-10" />
         </div>
 
-        <form onSubmit={guardarCuenta} className="flex-1 px-4 pb-[calc(2rem+env(safe-area-inset-bottom))] max-w-lg w-full mx-auto flex flex-col justify-between gap-4">
-          <div className="space-y-4">
+        <form onSubmit={guardarCuenta} className="flex-1 px-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] max-w-lg w-full mx-auto flex flex-col justify-between gap-4">
+          <div className="space-y-3.5">
             <div className={`flex items-center gap-2.5 rounded-full border px-4 py-3 ${surface}`}>
               <Search size={17} className={muted} />
               <input
@@ -957,10 +987,10 @@ export default function App() {
 
             {bancosFiltrados.length === 0 ? (
               <div className={`rounded-3xl border p-5 text-xs text-center ${surface} ${muted}`}>
-                No hay bancos en Supabase. Crea primero los registros en la tabla <strong>bancos</strong>.
+                No hay bancos en Supabase.
               </div>
             ) : (
-              <div className={`rounded-3xl border overflow-hidden divide-y max-h-60 overflow-y-auto ${surface} ${dark ? 'divide-white/5' : 'divide-black/5'}`}>
+              <div className={`rounded-3xl border overflow-hidden divide-y max-h-56 overflow-y-auto no-scrollbar ${surface} ${dark ? 'divide-white/5' : 'divide-black/5'}`}>
                 {bancosFiltrados.map(b => {
                   const activo = fCuenta.banco_id === b.id;
                   return (
@@ -989,7 +1019,7 @@ export default function App() {
 
             <div className="space-y-2.5">
               <input
-                placeholder="Alias de cuenta (opcional, ej: Principal)"
+                placeholder="Alias de cuenta (opcional)"
                 value={fCuenta.nombre}
                 onChange={e => setFCuenta({ ...fCuenta, nombre: e.target.value })}
                 className={`w-full rounded-2xl border px-4 py-3 text-sm ${surface}`}
@@ -1030,11 +1060,14 @@ export default function App() {
     );
   }
 
-  // ==================== PANTALLA: NUEVO PEDIDO ====================
+  // ==================== PANTALLA: NUEVO PEDIDO (BOTÓN FIJO SIEMPRE VISIBLE) ====================
   if (vista === 'nuevo_pedido') {
     return (
-      <div className={`min-h-screen flex flex-col ${bgApp}`}>
-        <header className="bg-[#0D0D0D] text-white px-4 pt-[calc(1.25rem+env(safe-area-inset-top))] pb-4 flex items-center justify-between">
+      <div className={`h-dvh flex flex-col overflow-hidden ${bgApp}`}>
+        <style>{scrollHideStyle}</style>
+        <div className="fixed top-0 inset-x-0 h-[env(safe-area-inset-top)] bg-[#0D0D0D] z-50 pointer-events-none" />
+
+        <header className="bg-[#0D0D0D] text-white px-4 pt-[calc(0.9rem+env(safe-area-inset-top))] pb-3.5 flex items-center justify-between shrink-0">
           <button onClick={volver} className="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center">
             <ChevronLeft size={20} />
           </button>
@@ -1042,8 +1075,8 @@ export default function App() {
           <span className="text-[11px] bg-white/15 px-2.5 py-1 rounded-full">Pendiente</span>
         </header>
 
-        <form onSubmit={guardarPedido} className="flex-1 flex flex-col justify-between max-w-lg w-full mx-auto px-4 pt-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))] gap-4">
-          <div className="space-y-4">
+        <form onSubmit={guardarPedido} className="flex-1 flex flex-col min-h-0">
+          <div className="flex-1 overflow-y-auto no-scrollbar max-w-lg w-full mx-auto px-4 pt-4 pb-5 space-y-3.5">
             <div className={`rounded-3xl border p-4 flex items-center justify-between ${surface}`}>
               <div>
                 <p className={`text-[11px] uppercase tracking-wider ${muted}`}>Total del pedido</p>
@@ -1204,19 +1237,23 @@ export default function App() {
             </div>
           </div>
 
-          <button type="submit" className="w-full py-4 rounded-full bg-[#0D0D0D] text-white font-semibold text-sm">
-            Guardar pedido · ${totalNuevoPedido.toFixed(2)}
-          </button>
+          <div className={`border-t px-4 pt-3 pb-[calc(0.85rem+env(safe-area-inset-bottom))] shrink-0 ${dark ? 'bg-[#0D0D0D] border-white/10' : 'bg-[#F4F4F4] border-black/8'}`}>
+            <button type="submit" className="max-w-lg w-full mx-auto block py-3.5 rounded-full bg-[#0D0D0D] text-white font-semibold text-sm shadow-lg">
+              Guardar pedido · ${totalNuevoPedido.toFixed(2)}
+            </button>
+          </div>
         </form>
       </div>
     );
   }
 
-  // ==================== PANTALLAS CRUD (CLIENTES / PROVEEDORES / PRODUCTOS) ====================
+  // ==================== PANTALLAS CRUD ====================
   if (vista === 'crud_cliente') {
     return (
-      <div className={`min-h-screen flex flex-col ${bgApp}`}>
-        <header className="bg-[#0D0D0D] text-white px-4 pt-[calc(1.25rem+env(safe-area-inset-top))] pb-4 flex items-center gap-3">
+      <div className={`min-h-dvh flex flex-col ${bgApp}`}>
+        <style>{scrollHideStyle}</style>
+        <div className="fixed top-0 inset-x-0 h-[env(safe-area-inset-top)] bg-[#0D0D0D] z-50 pointer-events-none" />
+        <header className="bg-[#0D0D0D] text-white px-4 pt-[calc(0.9rem+env(safe-area-inset-top))] pb-4 flex items-center gap-3">
           <button onClick={volver} className="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center"><ChevronLeft size={20} /></button>
           <h1 className="text-sm font-semibold">{editCliente ? 'Editar cliente' : 'Nuevo cliente'}</h1>
         </header>
@@ -1233,8 +1270,10 @@ export default function App() {
 
   if (vista === 'crud_prov') {
     return (
-      <div className={`min-h-screen flex flex-col ${bgApp}`}>
-        <header className="bg-[#0D0D0D] text-white px-4 pt-[calc(1.25rem+env(safe-area-inset-top))] pb-4 flex items-center gap-3">
+      <div className={`min-h-dvh flex flex-col ${bgApp}`}>
+        <style>{scrollHideStyle}</style>
+        <div className="fixed top-0 inset-x-0 h-[env(safe-area-inset-top)] bg-[#0D0D0D] z-50 pointer-events-none" />
+        <header className="bg-[#0D0D0D] text-white px-4 pt-[calc(0.9rem+env(safe-area-inset-top))] pb-4 flex items-center gap-3">
           <button onClick={volver} className="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center"><ChevronLeft size={20} /></button>
           <h1 className="text-sm font-semibold">{editProv ? 'Editar proveedor' : 'Nuevo proveedor'}</h1>
         </header>
@@ -1242,7 +1281,7 @@ export default function App() {
           <input required placeholder="Nombre del proveedor" value={fCatProv.nombre} onChange={e => setFCatProv({ ...fCatProv, nombre: e.target.value })} className={`w-full rounded-2xl border px-4 py-3 text-sm ${inputCls}`} />
           <input placeholder="Contacto / asesor" value={fCatProv.contacto} onChange={e => setFCatProv({ ...fCatProv, contacto: e.target.value })} className={`w-full rounded-2xl border px-4 py-3 text-sm ${inputCls}`} />
           <input placeholder="Teléfono" value={fCatProv.telefono} onChange={e => setFCatProv({ ...fCatProv, telefono: e.target.value })} className={`w-full rounded-2xl border px-4 py-3 text-sm ${inputCls}`} />
-          <textarea placeholder="Notas (insumos, días de crédito...)" value={fCatProv.notas} onChange={e => setFCatProv({ ...fCatProv, notas: e.target.value })} className={`w-full rounded-2xl border px-4 py-3 text-sm ${inputCls}`} rows={3} />
+          <textarea placeholder="Notas" value={fCatProv.notas} onChange={e => setFCatProv({ ...fCatProv, notas: e.target.value })} className={`w-full rounded-2xl border px-4 py-3 text-sm ${inputCls}`} rows={3} />
           <button type="submit" className="w-full py-3.5 rounded-full bg-[#0D0D0D] text-white font-semibold text-sm">Guardar proveedor</button>
         </form>
       </div>
@@ -1251,8 +1290,10 @@ export default function App() {
 
   if (vista === 'crud_producto') {
     return (
-      <div className={`min-h-screen flex flex-col ${bgApp}`}>
-        <header className="bg-[#0D0D0D] text-white px-4 pt-[calc(1.25rem+env(safe-area-inset-top))] pb-4 flex items-center gap-3">
+      <div className={`min-h-dvh flex flex-col ${bgApp}`}>
+        <style>{scrollHideStyle}</style>
+        <div className="fixed top-0 inset-x-0 h-[env(safe-area-inset-top)] bg-[#0D0D0D] z-50 pointer-events-none" />
+        <header className="bg-[#0D0D0D] text-white px-4 pt-[calc(0.9rem+env(safe-area-inset-top))] pb-4 flex items-center gap-3">
           <button onClick={volver} className="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center"><ChevronLeft size={20} /></button>
           <h1 className="text-sm font-semibold">{editProducto ? 'Editar producto' : 'Nuevo producto'}</h1>
         </header>
@@ -1281,8 +1322,10 @@ export default function App() {
       ticket: 'Nota de venta',
     };
     return (
-      <div className={`min-h-screen flex flex-col ${bgApp}`}>
-        <header className="bg-[#0D0D0D] text-white px-4 pt-[calc(1.25rem+env(safe-area-inset-top))] pb-4 flex items-center gap-3">
+      <div className={`min-h-dvh flex flex-col ${bgApp}`}>
+        <style>{scrollHideStyle}</style>
+        <div className="fixed top-0 inset-x-0 h-[env(safe-area-inset-top)] bg-[#0D0D0D] z-50 pointer-events-none" />
+        <header className="bg-[#0D0D0D] text-white px-4 pt-[calc(0.9rem+env(safe-area-inset-top))] pb-4 flex items-center gap-3">
           <button onClick={volver} className="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center"><ChevronLeft size={20} /></button>
           <h1 className="text-sm font-semibold">{titulos[vista]}</h1>
         </header>
@@ -1329,10 +1372,14 @@ export default function App() {
 
   // ==================== APP PRINCIPAL ====================
   return (
-    <div className={`min-h-screen pb-[calc(6.5rem+env(safe-area-inset-bottom))] ${bgApp}`}>
+    <div className={`min-h-dvh pb-[calc(6.5rem+env(safe-area-inset-bottom))] ${bgApp}`}>
+      <style>{scrollHideStyle}</style>
+      {/* Franja sólida superior para evitar degradado blanco en iOS PWA */}
+      <div className="fixed top-0 inset-x-0 h-[env(safe-area-inset-top)] bg-[#0D0D0D] z-50 pointer-events-none" />
+
       {vista === 'inicio' ? (
         <div className="relative">
-          <div className="bg-[#0D0D0D] text-white px-5 pt-[calc(1.25rem+env(safe-area-inset-top))] pb-24 rounded-b-[2.5rem]">
+          <div className="bg-[#0D0D0D] text-white px-5 pt-[calc(1rem+env(safe-area-inset-top))] pb-24 rounded-b-[2.5rem]">
             <div className="max-w-lg mx-auto">
               <div className="flex items-center justify-between">
                 <button onClick={() => irA('nueva_cuenta', 'inicio')} className="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center">
@@ -1358,7 +1405,7 @@ export default function App() {
             </div>
           </div>
 
-          {/* TARJETA BANCARIA CENTRADA / CARRUSEL SIN RECORTES */}
+          {/* TARJETA BANCARIA CENTRADA / CARRUSEL SIN SCROLL VISIBLE */}
           <div className="max-w-lg mx-auto -mt-16 overflow-x-clip">
             {cuentas.length === 0 ? (
               <div className="px-4 pt-1 pb-6">
@@ -1447,7 +1494,7 @@ export default function App() {
           </div>
         </div>
       ) : (
-        <header className="sticky top-0 z-30 bg-[#0D0D0D] text-white px-4 pt-[calc(1rem+env(safe-area-inset-top))] pb-4 flex items-center justify-between">
+        <header className="sticky top-0 z-30 bg-[#0D0D0D] text-white px-4 pt-[calc(0.9rem+env(safe-area-inset-top))] pb-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
             {['cuenta', 'fijos', 'catalogos'].includes(vista) && (
               <button onClick={() => setVista('inicio')} className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center">
@@ -1653,7 +1700,6 @@ export default function App() {
 
         {vista === 'movimientos' && (
           <section className="space-y-3.5">
-            {/* Fila 1: Buscador + Botón Filtro (todos) */}
             <div className="flex items-center gap-2.5 relative">
               <div className={`flex-1 flex items-center gap-2.5 rounded-full border px-4 py-3 ${surface}`}>
                 <Search size={17} className={muted} />
@@ -1710,7 +1756,6 @@ export default function App() {
               )}
             </div>
 
-            {/* Fila 2: Selector de Mes con flechas < Diciembre 2026 > */}
             <div className={`rounded-full border px-3 py-2.5 flex items-center justify-between ${surface}`}>
               <button
                 type="button"
@@ -1723,7 +1768,6 @@ export default function App() {
                 type="button"
                 onClick={() => setFiltroMes(prev => (prev === 'todos' ? mesActual : 'todos'))}
                 className="text-sm font-semibold"
-                title="Alternar mes actual / todos los meses"
               >
                 {formatearMesLargo(filtroMes)}
               </button>
@@ -1736,7 +1780,6 @@ export default function App() {
               </button>
             </div>
 
-            {/* Resumen Ingresos / Egresos / Neto */}
             <div className="grid grid-cols-3 gap-2">
               <div className={`rounded-2xl border p-3 ${surface}`}>
                 <p className={`text-[10px] uppercase tracking-wider ${muted}`}>Ingresos</p>
@@ -1763,7 +1806,6 @@ export default function App() {
               </div>
             </div>
 
-            {/* Lista de movimientos con ícono diagonal */}
             {movimientosFiltrados.length === 0 ? (
               <div className={`rounded-2xl border p-6 text-center text-xs ${surface} ${muted}`}>
                 No hay movimientos en {formatearMesLargo(filtroMes)}.
