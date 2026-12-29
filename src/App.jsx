@@ -710,7 +710,7 @@ export default function App() {
 
     return (
       <div className="min-h-screen bg-[#0D0D0D] text-white flex flex-col">
-        <header className="px-4 pt-5 pb-4 flex items-center justify-between">
+        <header className="px-4 pt-[calc(1.25rem+env(safe-area-inset-top))] pb-4 flex items-center justify-between">
           <button onClick={volver} className="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center">
             <ChevronLeft size={20} />
           </button>
@@ -720,7 +720,7 @@ export default function App() {
           <div className="w-10" />
         </header>
 
-        <div className={`flex-1 rounded-t-[2rem] px-5 pt-5 pb-6 flex flex-col justify-between ${dark ? 'bg-[#141414] text-[#F4F4F4]' : 'bg-white text-[#0D0D0D]'}`}>
+        <div className={`flex-1 rounded-t-[2rem] px-5 pt-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))] flex flex-col justify-between ${dark ? 'bg-[#141414] text-[#F4F4F4]' : 'bg-white text-[#0D0D0D]'}`}>
           <div className="space-y-3 max-w-md w-full mx-auto">
             <div className={`grid grid-cols-3 p-1 rounded-full border ${dark ? 'bg-[#0D0D0D] border-white/10' : 'bg-[#F4F4F4] border-black/5'}`}>
               {['gasto', 'ingreso', 'transferencia'].map(t => (
@@ -852,7 +852,7 @@ export default function App() {
     const teclas = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', 'back'];
     return (
       <div className="min-h-screen bg-[#0D0D0D] text-white flex flex-col">
-        <header className="px-4 pt-5 pb-4 flex items-center justify-between">
+        <header className="px-4 pt-[calc(1.25rem+env(safe-area-inset-top))] pb-4 flex items-center justify-between">
           <button onClick={volver} className="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center">
             <ChevronLeft size={20} />
           </button>
@@ -860,7 +860,7 @@ export default function App() {
           <div className="w-10" />
         </header>
 
-        <div className={`flex-1 rounded-t-[2rem] px-5 pt-5 pb-6 flex flex-col justify-between ${dark ? 'bg-[#141414] text-[#F4F4F4]' : 'bg-white text-[#0D0D0D]'}`}>
+        <div className={`flex-1 rounded-t-[2rem] px-5 pt-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))] flex flex-col justify-between ${dark ? 'bg-[#141414] text-[#F4F4F4]' : 'bg-white text-[#0D0D0D]'}`}>
           <div className="space-y-3 max-w-md w-full mx-auto">
             <select
               value={fCompraProv.proveedor_ref_id}
@@ -935,7 +935,7 @@ export default function App() {
   if (vista === 'nueva_cuenta') {
     return (
       <div className={`min-h-screen flex flex-col ${bgApp}`}>
-        <div className="px-4 pt-5 pb-3 flex items-center justify-between max-w-lg w-full mx-auto">
+        <div className="px-4 pt-[calc(1.25rem+env(safe-area-inset-top))] pb-3 flex items-center justify-between max-w-lg w-full mx-auto">
           <button onClick={volver} className={`w-10 h-10 rounded-full border flex items-center justify-center ${surface}`}>
             <X size={18} />
           </button>
@@ -943,7 +943,7 @@ export default function App() {
           <div className="w-10" />
         </div>
 
-        <form onSubmit={guardarCuenta} className="flex-1 px-4 pb-8 max-w-lg w-full mx-auto flex flex-col justify-between gap-4">
+        <form onSubmit={guardarCuenta} className="flex-1 px-4 pb-[calc(2rem+env(safe-area-inset-bottom))] max-w-lg w-full mx-auto flex flex-col justify-between gap-4">
           <div className="space-y-4">
             <div className={`flex items-center gap-2.5 rounded-full border px-4 py-3 ${surface}`}>
               <Search size={17} className={muted} />
@@ -1034,7 +1034,7 @@ export default function App() {
   if (vista === 'nuevo_pedido') {
     return (
       <div className={`min-h-screen flex flex-col ${bgApp}`}>
-        <header className="bg-[#0D0D0D] text-white px-4 pt-5 pb-4 flex items-center justify-between">
+        <header className="bg-[#0D0D0D] text-white px-4 pt-[calc(1.25rem+env(safe-area-inset-top))] pb-4 flex items-center justify-between">
           <button onClick={volver} className="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center">
             <ChevronLeft size={20} />
           </button>
@@ -1042,7 +1042,7 @@ export default function App() {
           <span className="text-[11px] bg-white/15 px-2.5 py-1 rounded-full">Pendiente</span>
         </header>
 
-        <form onSubmit={guardarPedido} className="flex-1 flex flex-col justify-between max-w-lg w-full mx-auto px-4 pt-4 pb-6 gap-4">
+        <form onSubmit={guardarPedido} className="flex-1 flex flex-col justify-between max-w-lg w-full mx-auto px-4 pt-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))] gap-4">
           <div className="space-y-4">
             <div className={`rounded-3xl border p-4 flex items-center justify-between ${surface}`}>
               <div>
@@ -1216,7 +1216,7 @@ export default function App() {
   if (vista === 'crud_cliente') {
     return (
       <div className={`min-h-screen flex flex-col ${bgApp}`}>
-        <header className="bg-[#0D0D0D] text-white px-4 pt-5 pb-4 flex items-center gap-3">
+        <header className="bg-[#0D0D0D] text-white px-4 pt-[calc(1.25rem+env(safe-area-inset-top))] pb-4 flex items-center gap-3">
           <button onClick={volver} className="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center"><ChevronLeft size={20} /></button>
           <h1 className="text-sm font-semibold">{editCliente ? 'Editar cliente' : 'Nuevo cliente'}</h1>
         </header>
@@ -1234,7 +1234,7 @@ export default function App() {
   if (vista === 'crud_prov') {
     return (
       <div className={`min-h-screen flex flex-col ${bgApp}`}>
-        <header className="bg-[#0D0D0D] text-white px-4 pt-5 pb-4 flex items-center gap-3">
+        <header className="bg-[#0D0D0D] text-white px-4 pt-[calc(1.25rem+env(safe-area-inset-top))] pb-4 flex items-center gap-3">
           <button onClick={volver} className="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center"><ChevronLeft size={20} /></button>
           <h1 className="text-sm font-semibold">{editProv ? 'Editar proveedor' : 'Nuevo proveedor'}</h1>
         </header>
@@ -1252,7 +1252,7 @@ export default function App() {
   if (vista === 'crud_producto') {
     return (
       <div className={`min-h-screen flex flex-col ${bgApp}`}>
-        <header className="bg-[#0D0D0D] text-white px-4 pt-5 pb-4 flex items-center gap-3">
+        <header className="bg-[#0D0D0D] text-white px-4 pt-[calc(1.25rem+env(safe-area-inset-top))] pb-4 flex items-center gap-3">
           <button onClick={volver} className="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center"><ChevronLeft size={20} /></button>
           <h1 className="text-sm font-semibold">{editProducto ? 'Editar producto' : 'Nuevo producto'}</h1>
         </header>
@@ -1282,12 +1282,12 @@ export default function App() {
     };
     return (
       <div className={`min-h-screen flex flex-col ${bgApp}`}>
-        <header className="bg-[#0D0D0D] text-white px-4 pt-5 pb-4 flex items-center gap-3">
+        <header className="bg-[#0D0D0D] text-white px-4 pt-[calc(1.25rem+env(safe-area-inset-top))] pb-4 flex items-center gap-3">
           <button onClick={volver} className="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center"><ChevronLeft size={20} /></button>
           <h1 className="text-sm font-semibold">{titulos[vista]}</h1>
         </header>
 
-        <main className="flex-1 px-4 pt-5 pb-10 max-w-lg w-full mx-auto">
+        <main className="flex-1 px-4 pt-5 pb-[calc(2.5rem+env(safe-area-inset-bottom))] max-w-lg w-full mx-auto">
           {vista === 'nuevo_fijo' && (
             <form onSubmit={guardarFijo} className="space-y-3.5">
               <select value={fFijo.servicio} onChange={e => setFFijo({ ...fFijo, servicio: e.target.value })} className={`w-full rounded-xl border px-3.5 py-3 text-sm ${inputCls}`}>
@@ -1329,10 +1329,10 @@ export default function App() {
 
   // ==================== APP PRINCIPAL ====================
   return (
-    <div className={`min-h-screen pb-28 ${bgApp}`}>
+    <div className={`min-h-screen pb-[calc(6.5rem+env(safe-area-inset-bottom))] ${bgApp}`}>
       {vista === 'inicio' ? (
         <div className="relative">
-          <div className="bg-[#0D0D0D] text-white px-5 pt-5 pb-24 rounded-b-[2.5rem]">
+          <div className="bg-[#0D0D0D] text-white px-5 pt-[calc(1.25rem+env(safe-area-inset-top))] pb-24 rounded-b-[2.5rem]">
             <div className="max-w-lg mx-auto">
               <div className="flex items-center justify-between">
                 <button onClick={() => irA('nueva_cuenta', 'inicio')} className="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center">
@@ -1447,7 +1447,7 @@ export default function App() {
           </div>
         </div>
       ) : (
-        <header className="sticky top-0 z-30 bg-[#0D0D0D] text-white px-4 py-4 flex items-center justify-between">
+        <header className="sticky top-0 z-30 bg-[#0D0D0D] text-white px-4 pt-[calc(1rem+env(safe-area-inset-top))] pb-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
             {['cuenta', 'fijos', 'catalogos'].includes(vista) && (
               <button onClick={() => setVista('inicio')} className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center">
@@ -1924,24 +1924,30 @@ export default function App() {
         )}
       </main>
 
-      <nav className={`fixed bottom-0 inset-x-0 border-t px-2 py-2.5 z-30 ${dark ? 'bg-[#0D0D0D]/95 border-white/10' : 'bg-white/95 border-black/8'} backdrop-blur`}>
-        <div className="max-w-md mx-auto grid grid-cols-5 items-center text-[10px]">
-          <button onClick={() => setVista('inicio')} className={`flex flex-col items-center gap-0.5 ${vista === 'inicio' ? 'font-bold text-[#4260E6]' : muted}`}>
-            <Home size={19} /> Inicio
+      <nav
+        className={`fixed bottom-0 inset-x-0 border-t px-2 pt-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom))] z-30 ${dark ? 'bg-[#0D0D0D]/95 border-white/10' : 'bg-white/95 border-black/8'
+          } backdrop-blur`}
+      >
+        <div className="max-w-md mx-auto grid grid-cols-5 items-center text-[11px]">
+          <button onClick={() => setVista('inicio')} className={`flex flex-col items-center gap-1 ${vista === 'inicio' ? 'font-bold text-[#4260E6]' : muted}`}>
+            <Home size={20} /> Inicio
           </button>
-          <button onClick={() => setVista('movimientos')} className={`flex flex-col items-center gap-0.5 ${vista === 'movimientos' ? 'font-bold text-[#4260E6]' : muted}`}>
-            <ArrowLeftRight size={19} /> Movim.
+          <button onClick={() => setVista('movimientos')} className={`flex flex-col items-center gap-1 ${vista === 'movimientos' ? 'font-bold text-[#4260E6]' : muted}`}>
+            <ArrowLeftRight size={20} /> Movim.
           </button>
-          <div className="flex justify-center -mt-7">
-            <button onClick={() => irA('registro', vista)} className="w-14 h-14 rounded-full bg-[#0D0D0D] text-white shadow-xl flex items-center justify-center active:scale-95 border-2 border-white/15">
+          <div className="flex justify-center -mt-8">
+            <button
+              onClick={() => irA('registro', vista)}
+              className="w-14 h-14 rounded-full bg-[#0D0D0D] text-white shadow-xl flex items-center justify-center active:scale-95 border-2 border-white/15"
+            >
               <Plus size={26} />
             </button>
           </div>
-          <button onClick={() => setVista('proveedores')} className={`flex flex-col items-center gap-0.5 ${vista === 'proveedores' ? 'font-bold text-[#4260E6]' : muted}`}>
-            <Truck size={19} /> Prov.
+          <button onClick={() => setVista('proveedores')} className={`flex flex-col items-center gap-1 ${vista === 'proveedores' ? 'font-bold text-[#4260E6]' : muted}`}>
+            <Truck size={20} /> Prov.
           </button>
-          <button onClick={() => setVista('pedidos')} className={`flex flex-col items-center gap-0.5 ${vista === 'pedidos' ? 'font-bold text-[#4260E6]' : muted}`}>
-            <ShoppingBag size={19} /> Cobrar
+          <button onClick={() => setVista('pedidos')} className={`flex flex-col items-center gap-1 ${vista === 'pedidos' ? 'font-bold text-[#4260E6]' : muted}`}>
+            <ShoppingBag size={20} /> Cobrar
           </button>
         </div>
       </nav>
